@@ -1,0 +1,292 @@
+# OrangeFox Recovery device tree — Redmi Note 14 4G (`tanzanite`)
+
+![Status](https://img.shields.io/badge/status-beta-orange)
+![Android](https://img.shields.io/badge/Android-14-3DDC84?logo=android&logoColor=white)
+![OrangeFox](https://img.shields.io/badge/OrangeFox-R12.1-orange)
+![Platform](https://img.shields.io/badge/SoC-MediaTek%20MT6789-blue)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
+
+Device tree for building **[OrangeFox Recovery](https://orangefox.download/)**
+on the Redmi Note 14 4G. It targets an Android 14 base (`fox_14.1`) and the
+stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
+
+> **Status: beta / work in progress.** The recovery boots on slot B and touch
+> works. USB, flashlight, haptics, FBE decryption and slot switching are still
+> being finished. See [Status](#status).
+
+---
+
+## Device specifications
+
+| | |
+|---|---|
+| Device | Redmi Note 14 4G |
+| Codename | `tanzanite` |
+| Model | 24117RN76O (global) |
+| SoC | MediaTek Helio G99 Ultra (`MT6789`), 6 nm |
+| CPU | 2× Cortex-A76 @ 2.2 GHz + 6× Cortex-A55 @ 2.0 GHz |
+| GPU | Mali-G57 MC2 |
+| RAM | 6 / 8 GB LPDDR4X |
+| Storage | 128 / 256 GB UFS 2.2 |
+| Display | 6.67″ AMOLED, 1080 × 2400, 120 Hz |
+| Battery | 5500 mAh, 33 W |
+| Partition scheme | A/B, dynamic partitions (`super`), `vendor_boot` header v4 |
+| Kernel | Stock MediaTek GKI 6.12.30 (aarch64) |
+| Touch | FocalTech FT3519T |
+| Recovery base | OrangeFox R12.1, Android 14 (`fox_14.1`) |
+
+---
+
+## Status
+
+### Working
+
+| Feature | State | Notes |
+|---|---|---|
+| Boot into recovery | ✅ | Slot B, separate type-2 `recovery` vendor ramdisk fragment |
+| Display | ✅ | 1080 × 2400 AMOLED |
+| Touch | ✅ | FocalTech FT3519T, loaded from the vendor ramdisk |
+| OrangeFox UI | ✅ | R12.1 interface renders and responds |
+| Reading A/B slot | ✅ | fstab `slotselect` |
+
+### Known issues
+
+| Feature | State | Notes |
+|---|---|---|
+| ADB / MTP over USB | ❌ | Gadget does not enumerate in the current baseline. Configfs/property fix staged. |
+| Flashlight | ❌ | `flashlights.ko` not shipped/loaded yet; brightness-node bridge staged. |
+| Haptic feedback | ❌ | Needs the `/sys/class/leds/vibrator` trigger configured in recovery. |
+| FBE / metadata `/data` decryption | ❌ | Crypto intentionally disabled in the pre-crypto baseline. |
+| Active-slot switching | ❌ | Needs the MTK `bootctrl` HAL integration. |
+
+### Not yet validated
+
+- Flashing ZIP and image files
+- Backup / restore (internal storage and OTG)
+- UFS edge cases under recovery
+- MTP and sideload
+
+The goal is to turn every row above into a tested, documented result before an
+official maintainer application. See [docs/TESTING.md](docs/TESTING.md).
+
+---
+
+## Repository layout
+
+```
+.
+├── Android.bp / Android.mk        # Soong/Make glue
+├── AndroidProducts.mk             # lunch combos
+├── BoardConfig.mk                 # board, kernel, partition and recovery flags
+├── device.mk                      # packages, module/firmware copy rules
+├── twrp_tanzanite.mk              # product definition
+├── vendorsetup.sh                 # OrangeFox build variables
+├── recovery.fstab                 # stock-derived fstab
+├── recovery/root/                 # recovery ramdisk overlay
+│   ├── init.recovery.mt6789.rc    # MT6789 USB + platform init
+│   ├── lib/modules/               # touch/SCP/booster modules
+│   ├── system/etc/vintf/          # KeyMint / Gatekeeper manifests
+│   └── vendor/                    # Mitee, KeyMint, Gatekeeper, TEE blobs
+└── prebuilt/
+    ├── Image                      # stock GKI 6.12.30 kernel
+    ├── dtb.img                    # stock DTB
+    ├── modules/                   # 211 stock kernel modules + load lists
+    └── firmware/                  # FT3519T touch firmware
+```
+
+---
+
+## Requirements
+
+- A Linux build host (Ubuntu 22.04/24.04 recommended).
+- At least 16 GB RAM and ~100 GB of free disk space for `fox_14.1`.
+- Python 2/3 as required by the OrangeFox 14.1 build system, `git`, `repo`,
+  `ccache` (optional), and the usual AOSP build dependencies.
+- The device, unlocked bootloader, and `adb`/`fastboot` for testing.
+
+The official prerequisites are maintained on the
+[OrangeFox wiki](https://wiki.orangefox.tech/dev/building).
+
+---
+
+## Building
+
+### 1. Sync the OrangeFox 14.1 sources
+
+```bash
+mkdir -p ~/OrangeFox_sync
+cd ~/OrangeFox_sync
+git clone https://gitlab.com/OrangeFox/sync.git
+cd sync
+./orangefox_sync.sh --branch 14.1 --path ~/fox_14.1
+```
+
+### 2. Clone this tree into the source checkout
+
+```bash
+cd ~/fox_14.1
+git clone https://gitlab.com/<your-namespace>/device_xiaomi_tanzanite.git \
+    -b fox_14.1 device/xiaomi/tanzanite
+```
+
+### 3. Build
+
+```bash
+cd ~/fox_14.1
+export FOX_BUILD_DEVICE=tanzanite
+export FOX_AB_DEVICE=1
+source build/envsetup.sh
+lunch twrp_tanzanite-ap2a-eng
+mka recoveryimage -j$(nproc)
+```
+
+For manual flashing of this GKI v4 device, the explicit targets are:
+
+```bash
+mka bootimage vendorbootimage -j$(nproc)
+```
+
+Outputs land in `out/target/product/tanzanite/`. The OrangeFox ZIP/image is
+named `OrangeFox-*-tanzanite.*`; the raw images are `boot.img` and
+`vendor_boot.img`.
+
+### Build notes
+
+- Keep `prebuilt/Image` (stock 6.12.30) — the stock `.ko` modules do not load
+  on a 6.18 GKI kernel.
+- `BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT` and
+  `BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT` must stay enabled. The MTK
+  bootloader needs the separate type-2 `recovery` vendor ramdisk fragment;
+  merging it into the platform ramdisk causes a bootloop / normal boot.
+- The vendor ramdisk must stay below the 64 MiB `vendor_boot` limit
+  (`67108864` bytes).
+- If `mka` says there is no work to do after a ramdisk change, delete
+  `vendor_boot.img`, `ramdisk-recovery.img`,
+  `obj/PACKAGING/vendor_ramdisk_fragments_intermediates` and
+  `ramdisk_files-timestamp`, then rebuild.
+
+---
+
+## Flashing
+
+> ⚠️ **Slot B only.** This tree was brought up on slot B. Do not flash slot A.
+> Always confirm the active slot with `fastboot getvar current-slot`.
+
+### From fastboot (manual)
+
+```bash
+fastboot flash boot_b        out/target/product/tanzanite/boot.img
+fastboot flash vendor_boot_b out/target/product/tanzanite/vendor_boot.img
+fastboot --disable-verity --disable-verification flash vbmeta_b vbmeta.img
+fastboot reboot recovery
+```
+
+Use the stock `vbmeta.img` from the matching firmware package. Flashing
+`vbmeta` with verity/verification disabled is required for a custom recovery on
+this device.
+
+### From the OrangeFox ZIP
+
+The standard OrangeFox installer ZIP can be flashed from an existing custom
+recovery. It selects the correct slot and handles `vendor_boot` automatically.
+Read the installer output before rebooting.
+
+---
+
+## Technical notes
+
+### Why the recovery lives in a separate vendor ramdisk fragment
+
+The stock `vendor_boot` contains two fragments:
+
+- `rd00` — type 1 platform ramdisk (firmware + kernel modules)
+- `rd01` — type 2 ramdisk named `recovery` (`/init`, `/system/bin/recovery`,
+  `system/etc/recovery.fstab`)
+
+The MTK bootloader selects the `recovery` fragment when booting recovery. The
+earlier bootloop happened because the build merged recovery into `rd00` and
+dropped `rd01`. The board flags now preserve both fragments.
+
+### Kernel
+
+The tree ships the stock 6.12.30 kernel (`prebuilt/Image`,
+`md5 a94c9b010950e2547dbaccf699613887`) and its 211 stock modules. A 6.18 GKI
+kernel was evaluated but cannot resolve 44 symbols against the stock modules,
+so it is not shipped.
+
+---
+
+## Testing
+
+Before any release, run the OrangeFox maintainer test suite and archive a
+recovery log for every operation. The checklist lives in
+[docs/TESTING.md](docs/TESTING.md).
+
+Quick smoke test:
+
+```bash
+adb devices
+adb shell getprop ro.hardware          # expect mt6789
+adb shell getprop sys.usb.configfs     # expect 1
+adb shell ls /sys/class/udc            # expect musb-hdrc
+adb pull /tmp/recovery.log
+```
+
+---
+
+## AI-assisted development
+
+This device tree was developed end-to-end with an AI coding agent
+(**DeepSeek V4.1 Flash** running in **OpenCode**), working from the stock
+firmware images, the OrangeFox sources, and public device-tree references. The
+human maintainer provided the hardware, the requirements, and the on-device
+testing.
+
+The point is deliberate: a complete, buildable recovery device tree for a
+recent MediaTek phone can be produced with AI assistance, careful verification
+and real hardware testing. The commit history and the documented known issues
+are part of that record.
+
+AI-generated changes are reviewed and tested like any other contribution. If
+you find a mistake, please open an issue or a merge request.
+
+---
+
+## Contributing
+
+- Keep changes focused and explain the device evidence behind them.
+- Do not modify OrangeFox sources or the vendor tree for a device-specific fix;
+  keep device changes in this tree.
+- Test on hardware and attach `recovery.log` for behaviour changes.
+- Follow the [OrangeFox maintainer guidelines](https://wiki.orangefox.tech/dev/maintainers_guidelines).
+
+---
+
+## Credits
+
+See [CREDITS.md](CREDITS.md). Special thanks to the OrangeFox team, TWRP,
+SebaUbuntu's device-tree generator, and the public `tanzanite` trees by
+[@puuuuh](https://github.com/puuuuh) and
+[@gbrsaski20](https://github.com/gbrsaski20).
+
+---
+
+## License
+
+The device-tree configuration and documentation are licensed under the
+Apache License 2.0 — see [LICENSE](LICENSE). Prebuilt kernel, modules,
+firmware and vendor blobs are proprietary and remain the property of their
+owners; see [NOTICE](NOTICE). OrangeFox Recovery itself is GPL-3.0-or-later.
+
+---
+
+## Maintainer
+
+**lungmenhkm**
+
+- Device tree: `https://gitlab.com/<your-namespace>/device_xiaomi_tanzanite`
+- Branch: `fox_14.1`
+- Recovery logs and test evidence: attach to releases / merge requests.
+
+_This project is not affiliated with Xiaomi, Redmi, MediaTek or the OrangeFox
+Recovery Project beyond being a community device tree._

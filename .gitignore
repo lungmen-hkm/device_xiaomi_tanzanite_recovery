@@ -1,0 +1,22 @@
+# Build output
+out/
+*.log
+*.zip
+
+# Repo / local manifests
+.repo/
+local_manifests/
+.repo/local_manifests/
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Signing material (never commit)
+*.keystore
+*.jks
+*.pem
+*.pk8

@@ -1,0 +1,11 @@
+<!--
+    MTK Mitee Gatekeeper service (AIDL) for FBE metadata decryption.
+    Input:
+        vendor/xiaomi/proprietary/mitee_ca/gatekeeper_aidl/android.hardware.gatekeeper-service.mitee.xml
+-->
+<manifest version="9.0" type="device">
+    <hal format="aidl">
+        <name>android.hardware.gatekeeper</name>
+        <fqname>IGatekeeper/default</fqname>
+    </hal>
+</manifest>
