@@ -23,8 +23,10 @@ can be built reproducibly. They are NOT covered by the Apache License:
   prebuilt/modules/*.ko          - stock MediaTek/Xiaomi kernel modules
   prebuilt/firmware/*.bin        - FocalTech FT3519T touch firmware
   recovery/root/vendor/**        - MediaTek Mitee / KeyMint / Gatekeeper
-                                   userspace and TA blobs
-  recovery/root/lib/modules/*.ko - stock touch / SCP / booster modules
+                                   userspace and TA blobs, plus the stock
+                                   AIDL boot control service
+                                   (android.hardware.boot-service.mtk) and
+                                   libmtk_bsg.so
 
 Those binaries remain the property of their respective owners (MediaTek,
 Xiaomi, FocalTech and others). They are included for interoperability with

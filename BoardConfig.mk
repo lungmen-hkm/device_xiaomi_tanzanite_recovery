@@ -102,15 +102,20 @@ TW_INCLUDE_REPACKTOOLS := true
 
 # TWRP crypto / FBE support.
 # TW_INCLUDE_CRYPTO enables the TWRP crypto framework (fscrypt/vold) and
-# auto-enables TW_INCLUDE_CRYPTO_FBE + -DTW_INCLUDE_FBE.
-# Metadata-encrypted /data (FBE) decryption is part of that framework.
-# Pre-crypto baseline: keep crypto disabled until the recovery boots, then
-# re-enable incrementally. The stock crypto blobs under recovery/root are
-# inert without these flags.
-# TW_INCLUDE_CRYPTO := true
-# TW_INCLUDE_FBE_METADATA_DECRYPT := true
+# auto-enables TW_INCLUDE_CRYPTO_FBE + -DTW_INCLUDE_FBE and
+# -DTW_INCLUDE_FBE_METADATA_DECRYPT (see bootable/recovery/Android.mk), which
+# is what /data on this device needs: it is FBE with a metadata partition.
+# Decryption talks to the stock MTK services shipped under recovery/root
+# (tee-supplicant, KeyMint 4.0 AIDL, Gatekeeper AIDL; see init.mitee.rc).
+TW_INCLUDE_CRYPTO := true
+TW_FORCE_KEYMASTER_VER := true
 BOARD_USES_METADATA_PARTITION := true
 TW_USE_FSCRYPT_POLICY := 2
+
+# USB: ship our own configfs init.recovery.usb.rc (recovery/root/) instead of
+# the OrangeFox legacy /sys/class/android_usb one, which does not exist on
+# this 6.12 GKI kernel. bootable/recovery/etc/Android.mk honours this flag.
+TW_EXCLUDE_DEFAULT_USB_INIT := true
 
 # OrangeFox R12
 FOX_AB_DEVICE := 1
