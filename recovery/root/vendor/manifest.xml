@@ -1,0 +1,13 @@
+<manifest version="9.0" type="device">
+    <!--
+      Main device HAL manifest for recovery.
+
+      libvintf only merges fragment manifests from
+      /vendor/etc/vintf/manifest/ when this main manifest exists, and
+      servicemanager rejects AIDL service registration for instances not
+      declared in VINTF. Without this file the stock MTK boot service (and
+      KeyMint/Gatekeeper) abort on addService with "Could not find ...
+      in the VINTF manifest". The declared instances live in the fragments
+      next to this file (boot-service.mtk, keymint/gatekeeper mitee).
+    -->
+</manifest>

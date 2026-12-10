@@ -100,6 +100,12 @@ TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_USE_TOOLBOX := true
 TW_INCLUDE_REPACKTOOLS := true
 
+# No GUI haptics on MT6789: the leds-mtk vibrator driver ignores the
+# duration written by OrangeFox's vibrate() (a 200ms request runs for
+# seconds), so every page load/touch buzzed at length. TW_NO_HAPTICS
+# compiles the vibrate() calls out entirely.
+TW_NO_HAPTICS := true
+
 # TWRP crypto / FBE support.
 # TW_INCLUDE_CRYPTO enables the TWRP crypto framework (fscrypt/vold) and
 # auto-enables TW_INCLUDE_CRYPTO_FBE + -DTW_INCLUDE_FBE and
