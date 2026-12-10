@@ -40,7 +40,7 @@ on post-fs
 # instantiation it needs, stock libc++ for the newer stdlib symbols the stock
 # libs reference). The recovery-built copies in /system/lib64 lack those
 # symbols and were shadowing the vendor ones.
-service vendor.boot-default /vendor/bin/hw/android.hardware.boot-service.mtk
+service vendor.boot-default /system/bin/sh /system/etc/boot-service-wrap.sh
     class early_hal
     user root
     group root system
