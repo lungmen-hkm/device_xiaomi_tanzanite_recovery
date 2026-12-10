@@ -23,3 +23,7 @@ OF_USE_AIDL_BOOT_CONTROL := 1
 # the file layout OrangeFox expects.
 OF_FLASHLIGHT_ENABLE := 1
 OF_FL_PATH1 := /tmp/flashlight
+
+# USB storage / OTG mounting. Without this, orangefox.mk sets
+# TW_NO_USB_STORAGE and the GUI never mounts USB sticks (/auto0, /auto1).
+OF_ENABLE_USB_STORAGE := 1
