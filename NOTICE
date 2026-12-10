@@ -26,7 +26,18 @@ can be built reproducibly. They are NOT covered by the Apache License:
                                    userspace and TA blobs, plus the stock
                                    AIDL boot control service
                                    (android.hardware.boot-service.mtk) and
-                                   libmtk_bsg.so
+                                   libmtk_bsg.so. One file is locally
+                                   patched: android.hardware.security.
+                                   keymint-V4-ndk.so has its interface
+                                   version constants (BnKeyMintDevice and
+                                   BnKeyMintOperation getInterfaceVersion)
+                                   changed from 4 to 3 (2 single-byte
+                                   changes at file offsets 0x10dac and
+                                   0x1489c: mov w9, #4 -> #3), because
+                                   fox_14.1's keystore2 rejects KeyMint
+                                   HAL version 400. AIDL versioning is
+                                   append-only, so a v4 service safely
+                                   serves the v3 client.
 
 Those binaries remain the property of their respective owners (MediaTek,
 Xiaomi, FocalTech and others). They are included for interoperability with
