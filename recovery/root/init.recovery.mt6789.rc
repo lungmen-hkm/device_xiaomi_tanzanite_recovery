@@ -39,12 +39,17 @@ on post-fs
 # libmtk_bsg.so), which is what actually selects the slot at boot on MT6789.
 # OrangeFox uses it when OF_USE_AIDL_BOOT_CONTROL=1 (see fox_tanzanite.mk);
 # the HIDL boot-hal-1-2 service below stays as a fallback.
+# LD_LIBRARY_PATH puts /vendor/lib64 first: the stock service needs symbols
+# from the stock libbase (e.g. base::Join instantiation) that the
+# recovery-built system libbase does not provide; the shim preload covers
+# the newer-libc++ symbol those stock libs reference.
 service vendor.boot-default /vendor/bin/hw/android.hardware.boot-service.mtk
     class early_hal
     user root
     group root system
     disabled
     environment LD_PRELOAD /system/lib64/libtanzanite_verbose_shim.so
+    environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
 on boot

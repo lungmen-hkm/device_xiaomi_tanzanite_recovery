@@ -107,19 +107,35 @@ TW_INCLUDE_REPACKTOOLS := true
 # is what /data on this device needs: it is FBE with a metadata partition.
 # Decryption talks to the stock MTK services shipped under recovery/root
 # (tee-supplicant, KeyMint 4.0 AIDL, Gatekeeper AIDL; see init.mitee.rc).
-TW_INCLUDE_CRYPTO := true
-TW_FORCE_KEYMASTER_VER := true
+# NOTE: crypto is intentionally OFF in this build. Slot B is recovery-only
+# (no Android installed on B), so /data belongs to slot A. Decrypting it from
+# B would touch slot A, which is out of scope for this bring-up. With crypto
+# on, the GUI also blocks at the splash waiting for the KeyMint service.
+# Re-enable TW_INCLUDE_CRYPTO + TW_FORCE_KEYMASTER_VER (and the service
+# starts in init.mitee.rc) once decrypt testing against a B-owned userdata
+# is sanctioned.
+# TW_INCLUDE_CRYPTO := true
+# TW_FORCE_KEYMASTER_VER := true
 BOARD_USES_METADATA_PARTITION := true
 TW_USE_FSCRYPT_POLICY := 2
 
 # Libraries the crypto-enabled recovery binary needs in the ramdisk but the
 # stock relink list does not carry:
-# - libsysutils.so: DT_NEEDED by /system/bin/recovery once crypto is on.
+# - libsysutils.so: DT_NEEDED by /system/bin/recovery once crypto is on
+#   (kept even with crypto currently off so re-enabling it is a flag flip).
+# - libcap.so: DT_NEEDED by logd.
 # - libtanzanite_verbose_shim.so: provides __libcpp_verbose_abort for the
 #   stock MTK services (see shim/Android.bp); LD_PRELOADed in their rc files.
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libcap.so \
     $(TARGET_OUT_SHARED_LIBRARIES)/libtanzanite_verbose_shim.so
+
+# Logging tools in the ramdisk so recovery logs can actually be captured
+# (logd/logcat were missing entirely - maintainer test logs need them).
+TW_RECOVERY_ADDITIONAL_RELINK_BINARY_FILES += \
+    $(TARGET_OUT_EXECUTABLES)/logcat \
+    $(TARGET_OUT_EXECUTABLES)/logd
 
 # USB: ship our own configfs init.recovery.usb.rc (recovery/root/) instead of
 # the OrangeFox legacy /sys/class/android_usb one, which does not exist on
