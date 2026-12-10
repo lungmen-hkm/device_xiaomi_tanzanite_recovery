@@ -1,9 +1,0 @@
-<manifest version="8.0" type="device">
-    <!--
-      Main manifest for recovery (see vendor/manifest.xml).
-
-      Declared as type="device" to match the fragment manifests in
-      manifest/ next to this file, so libvintf merges them regardless of
-      which servicemanager variant (regular or recovery) is running.
-    -->
-</manifest>
