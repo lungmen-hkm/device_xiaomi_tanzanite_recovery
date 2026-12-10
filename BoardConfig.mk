@@ -124,12 +124,9 @@ TW_USE_FSCRYPT_POLICY := 2
 # - libsysutils.so: DT_NEEDED by /system/bin/recovery once crypto is on
 #   (kept even with crypto currently off so re-enabling it is a flag flip).
 # - libcap.so: DT_NEEDED by logd.
-# - libtanzanite_verbose_shim.so: provides __libcpp_verbose_abort for the
-#   stock MTK services (see shim/Android.bp); LD_PRELOADed in their rc files.
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/libcap.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/libtanzanite_verbose_shim.so
+    $(TARGET_OUT_SHARED_LIBRARIES)/libcap.so
 
 # Logging tools in the ramdisk so recovery logs can actually be captured
 # (logd/logcat were missing entirely - maintainer test logs need them).

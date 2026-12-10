@@ -20,14 +20,6 @@ on fs
 import /init.mitee.rc
 
 on post-fs
-    # Haptics. The leds-mtk vibrator only responds to activate/duration after
-    # the transient trigger is selected (stock init does the same).
-    write /sys/class/leds/vibrator/trigger "transient"
-    chown system system /sys/class/leds/vibrator/activate
-    chown system system /sys/class/leds/vibrator/brightness
-    chown system system /sys/class/leds/vibrator/duration
-    chown system system /sys/class/timed_output/vibrator/enable
-
     # Flashlight bridge. OrangeFox writes brightness/max_brightness files; the
     # MT6789 driver exposes a single 0/1 mt6789_flash node instead.
     mkdir /tmp/flashlight 0777
@@ -39,21 +31,25 @@ on post-fs
 # libmtk_bsg.so), which is what actually selects the slot at boot on MT6789.
 # OrangeFox uses it when OF_USE_AIDL_BOOT_CONTROL=1 (see fox_tanzanite.mk);
 # the HIDL boot-hal-1-2 service below stays as a fallback.
-# LD_LIBRARY_PATH puts /vendor/lib64 first: the stock service needs symbols
-# from the stock libbase (e.g. base::Join instantiation) that the
-# recovery-built system libbase does not provide; the shim preload covers
-# the newer-libc++ symbol those stock libs reference.
+# LD_LIBRARY_PATH puts /vendor/lib64 first: the stock service works against
+# the stock system libraries in vendor/lib64 (libbase with the base::Join
+# instantiation it needs, stock libc++ for the newer stdlib symbols the stock
+# libs reference). The recovery-built copies in /system/lib64 lack those
+# symbols and were shadowing the vendor ones.
 service vendor.boot-default /vendor/bin/hw/android.hardware.boot-service.mtk
     class early_hal
     user root
     group root system
     disabled
-    environment LD_PRELOAD /system/lib64/libtanzanite_verbose_shim.so
     environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
 on boot
     exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
+    # Haptics: the vibrator registers asynchronously (deferred probe), so
+    # select the transient trigger from a retrying helper instead of a
+    # one-shot post-fs write that races device registration.
+    exec u:r:recovery:s0 root root -- /system/bin/sh /system/etc/vibrator-init.sh
     start vendor.boot-default
     start boot-hal-1-2
     start health-hal-2-1

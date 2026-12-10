@@ -16,7 +16,6 @@ service keymint-mitee /vendor/bin/hw/android.hardware.security.keymint@4.0-servi
     user system
     group system drmrpc
     disabled
-    environment LD_PRELOAD /system/lib64/libtanzanite_verbose_shim.so
     environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
@@ -25,7 +24,6 @@ service vendor.gatekeeper_mitee /vendor/bin/hw/android.hardware.gatekeeper-servi
     user system
     group system
     disabled
-    environment LD_PRELOAD /system/lib64/libtanzanite_verbose_shim.so
     environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
