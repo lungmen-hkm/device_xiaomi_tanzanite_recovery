@@ -118,15 +118,11 @@ TW_NO_HAPTICS := true
 # is what /data on this device needs: it is FBE with a metadata partition.
 # Decryption talks to the stock MTK services shipped under recovery/root
 # (tee-supplicant, KeyMint 4.0 AIDL, Gatekeeper AIDL; see init.mitee.rc).
-# NOTE: crypto is intentionally OFF in this build. Slot B is recovery-only
-# (no Android installed on B), so /data belongs to slot A. Decrypting it from
-# B would touch slot A, which is out of scope for this bring-up. With crypto
-# on, the GUI also blocks at the splash waiting for the KeyMint service.
-# Re-enable TW_INCLUDE_CRYPTO + TW_FORCE_KEYMASTER_VER (and the service
-# starts in init.mitee.rc) once decrypt testing against a B-owned userdata
-# is sanctioned.
-# TW_INCLUDE_CRYPTO := true
-# TW_FORCE_KEYMASTER_VER := true
+# NOTE: crypto is ON. Slot B is recovery-only (no Android installed on B),
+# so /data belongs to slot A; decryption testing against it was explicitly
+# sanctioned by the maintainer. Do not format /data from this slot.
+TW_INCLUDE_CRYPTO := true
+TW_FORCE_KEYMASTER_VER := true
 BOARD_USES_METADATA_PARTITION := true
 TW_USE_FSCRYPT_POLICY := 2
 

@@ -12,20 +12,18 @@ service tee-supplicant /vendor/bin/tee-supplicant
     environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
-service keymint-mitee /vendor/bin/hw/android.hardware.security.keymint@4.0-service.mitee
+service keymint-mitee /system/bin/sh /system/etc/keymint.sh
     class early_hal
     user system
     group system drmrpc
     disabled
-    environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
-service vendor.gatekeeper_mitee /vendor/bin/hw/android.hardware.gatekeeper-service.mitee
+service vendor.gatekeeper_mitee /system/bin/sh /system/etc/gatekeeper.sh
     class hal
     user system
     group system
     disabled
-    environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
 on fs
@@ -52,13 +50,9 @@ on fs
 
 # AIDL services need servicemanager (not hwservicemanager). Wait for the TEE
 # as well: keymint opens /dev/tee0 through tee-supplicant.
-#
-# NOTE: starting these is disabled while TW_INCLUDE_CRYPTO is off (see
-# BoardConfig.mk - slot B is recovery-only and /data belongs to slot A, which
-# must not be touched). Re-enable together with TW_INCLUDE_CRYPTO.
-#on property:servicemanager.ready=true && property:vendor.teefs_state=ready
-#    start keymint-mitee
-#    start vendor.gatekeeper_mitee
+on property:servicemanager.ready=true && property:vendor.teefs_state=ready
+    start keymint-mitee
+    start vendor.gatekeeper_mitee
 
 on property:ro.crypto.state=unsupported
     stop keymint-mitee
