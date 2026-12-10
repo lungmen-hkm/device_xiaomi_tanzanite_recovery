@@ -112,6 +112,15 @@ TW_FORCE_KEYMASTER_VER := true
 BOARD_USES_METADATA_PARTITION := true
 TW_USE_FSCRYPT_POLICY := 2
 
+# Libraries the crypto-enabled recovery binary needs in the ramdisk but the
+# stock relink list does not carry:
+# - libsysutils.so: DT_NEEDED by /system/bin/recovery once crypto is on.
+# - libtanzanite_verbose_shim.so: provides __libcpp_verbose_abort for the
+#   stock MTK services (see shim/Android.bp); LD_PRELOADed in their rc files.
+TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libtanzanite_verbose_shim.so
+
 # USB: ship our own configfs init.recovery.usb.rc (recovery/root/) instead of
 # the OrangeFox legacy /sys/class/android_usb one, which does not exist on
 # this 6.12 GKI kernel. bootable/recovery/etc/Android.mk honours this flag.

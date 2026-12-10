@@ -1,0 +1,20 @@
+//
+// Copyright (C) 2026 The Android Open Source Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The stock MTK vendor binaries shipped in recovery/root/vendor (KeyMint,
+// Gatekeeper, boot service, libkeymint) were built against a newer libc++
+// than fox_14.1 provides and reference
+// std::__1::__libcpp_verbose_abort(const char*, ...). That single symbol is
+// the only libc++ symbol they need that the recovery libc++ lacks, so we
+// provide it here and LD_PRELOAD this library into those services
+// (see init.mitee.rc / init.recovery.mt6789.rc) instead of shipping a
+// second, proprietary libc++.so.
+
+cc_library_shared {
+    name: "libtanzanite_verbose_shim",
+    srcs: ["verbose_abort_shim.cpp"],
+    recovery_available: true,
+}

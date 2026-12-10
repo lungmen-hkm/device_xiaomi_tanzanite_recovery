@@ -44,6 +44,7 @@ service vendor.boot-default /vendor/bin/hw/android.hardware.boot-service.mtk
     user root
     group root system
     disabled
+    environment LD_PRELOAD /system/lib64/libtanzanite_verbose_shim.so
     seclabel u:r:recovery:s0
 
 on boot
