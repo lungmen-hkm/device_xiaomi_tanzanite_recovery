@@ -204,3 +204,6 @@
 /lib/modules/ft3519t.ko: /lib/modules/lct_tp.ko /lib/modules/xiaomi.ko /lib/modules/switch_class.ko /lib/modules/scp.ko /lib/modules/mtk_tinysys_ipi.ko /lib/modules/mtk_rpmsg_mbox.ko /lib/modules/mtk-mbox.ko
 /lib/modules/mtk_ioctl_touch_boost.ko:
 /lib/modules/touch_boost.ko: /lib/modules/mtk_ioctl_touch_boost.ko
+
+/lib/modules/flashlight.ko:
+/lib/modules/flashlights.ko: /lib/modules/hq_led_class.ko /lib/modules/flashlight.ko

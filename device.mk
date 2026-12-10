@@ -7,11 +7,14 @@
 
 LOCAL_PATH := device/xiaomi/tanzanite
 
-# Boot control HAL (A/B slot control)
-PRODUCT_PACKAGES += \
-    android.hardware.boot@1.0-impl \
-    android.hardware.boot@1.0-service \
-    bootctrl.mt6789
+# Boot control: no source-built boot HAL is linked here. Recovery gets the
+# stock MTK AIDL boot service (android.hardware.boot-service.mtk +
+# libmtk_bsg.so) from recovery/root/vendor, which handles both the AOSP
+# bootloader control block in /misc and the UFS BootLU selection. The HIDL
+# boot services (1.0/1.1/1.2) are pulled into the recovery ramdisk by
+# bootable/recovery when AB_OTA_UPDATER=true and are kept as fallback.
+# OF_USE_AIDL_BOOT_CONTROL=1 (fox_tanzanite.mk) makes OrangeFox prefer the
+# AIDL service through BootControlClient.
 
 # Sideload support. bootable/recovery/prebuilt/Android.mk pulls this into the
 # recovery ramdisk when AB_OTA_UPDATER=true, so keep it even though the rest of
@@ -19,14 +22,24 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     update_engine_sideload
 
-# Copy the stock kernel modules and their load lists into the vendor ramdisk.
+# Copy the stock kernel modules and their load lists into both ramdisks.
 # modules.load / modules.load.recovery keep the exact stock load order.
+#
+# The recovery (rd01) fragment must carry the full module set: when booting
+# recovery the MTK bootloader selects only that fragment, and recovery never
+# mounts vendor_dlkm. Shipping only the touch stack there left USB, UFS,
+# flashlight and haptics unloaded (their modules.load.recovery entries simply
+# did not exist). Staging from prebuilt/modules/ via PRODUCT_COPY_FILES keeps
+# a single source of truth instead of duplicating ~200 .ko files in
+# recovery/root/lib/modules/.
 PRODUCT_COPY_FILES += $(foreach file,$(wildcard $(LOCAL_PATH)/prebuilt/modules/*), \
     $(file):$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules/$(notdir $(file)))
+PRODUCT_COPY_FILES += $(foreach file,$(wildcard $(LOCAL_PATH)/prebuilt/modules/*), \
+    $(file):$(TARGET_COPY_OUT_RECOVERY)/root/lib/modules/$(notdir $(file)))
 
-# Touch (FocalTech FT3519T) is a second-stage vendor_dlkm module in normal
-# Android: init.touch.rc modprobes it after /vendor_dlkm is mounted. Recovery
-# never mounts vendor_dlkm, so ship the module stack + firmware in the vendor
-# ramdisk and load it from modules.load.recovery at first stage instead.
+# Touch (FocalTech FT3519T) firmware. The driver requests it at probe time, so
+# it must exist in whichever ramdisk is running - ship it in both.
 PRODUCT_COPY_FILES += $(foreach file,$(wildcard $(LOCAL_PATH)/prebuilt/firmware/*), \
     $(file):$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/firmware/$(notdir $(file)))
+PRODUCT_COPY_FILES += $(foreach file,$(wildcard $(LOCAL_PATH)/prebuilt/firmware/*), \
+    $(file):$(TARGET_COPY_OUT_RECOVERY)/root/lib/firmware/$(notdir $(file)))

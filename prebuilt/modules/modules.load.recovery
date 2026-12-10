@@ -139,6 +139,8 @@ hq_charger_class.ko
 hq_cp_class.ko
 hq_fg_class.ko
 hq_led_class.ko
+flashlight.ko
+flashlights.ko
 soft_bc12.ko
 subpmic.ko
 sc8541_charger.ko
