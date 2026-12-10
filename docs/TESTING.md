@@ -65,10 +65,12 @@ logs/12-theme.log
 logs/13-slot-switch.log
 ```
 
-## Known issues to document in every release
+## Items implemented but awaiting on-device verification
 
-- USB ADB/MTP not enumerating (current baseline)
-- Flashlight not wired up
-- Haptics not wired up
-- FBE/metadata decryption disabled
-- Slot switching needs the MTK bootctrl HAL
+- USB ADB/MTP enumeration (configfs gadget, `musb-hdrc` controller)
+- Flashlight toggle
+- Haptic feedback
+- FBE/metadata `/data` decryption (no PIN and with PIN)
+- Slot switching via the MTK AIDL boot service — verify the UFS BootLU
+  actually changes and the device boots the newly selected slot. Slot B
+  only: never flash or switch to A during bring-up testing.

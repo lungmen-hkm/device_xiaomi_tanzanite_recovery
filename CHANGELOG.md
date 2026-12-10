@@ -12,7 +12,7 @@ maintainer patch version only.
 - Initial public device tree for the Redmi Note 14 4G (`tanzanite`, MT6789).
 - GKI header v4 `vendor_boot` layout with a dedicated type-2 `recovery`
   ramdisk fragment, matching the stock MTK fragment layout.
-- Stock 6.12.30 kernel, DTB and 211 stock kernel modules.
+- Stock 6.12.30 kernel, DTB and 208 stock kernel modules.
 - FocalTech FT3519T touch stack (module, firmware and load order).
 - MTK Mitee / KeyMint / Gatekeeper userspace staged for FBE work.
 - Build, flashing and testing documentation.
@@ -22,11 +22,26 @@ maintainer patch version only.
   ramdisk and dropping the `recovery` vendor ramdisk fragment.
 - Touch input on the 6.12 GKI kernel.
 
+### Fixed (pending on-device verification)
+- Recovery fragment (`rd01`) now carries the full stock module set plus touch
+  firmware, staged from `prebuilt/modules/` via `PRODUCT_COPY_FILES`. Earlier
+  builds shipped only the 7-module touch stack there, so USB/UFS/flashlight/
+  haptics never loaded.
+- USB switched from the legacy `/sys/class/android_usb` init to a configfs
+  gadget (`musb-hdrc`) in `init.recovery.usb.rc`;
+  `TW_EXCLUDE_DEFAULT_USB_INIT := true`.
+- Flashlight: `flashlight.ko`/`flashlights.ko` added to the module load list,
+  `/tmp/flashlight` brightness bridge, `OF_FLASHLIGHT_ENABLE := 1`.
+- Haptics: `transient` trigger on `/sys/class/leds/vibrator`.
+- Slot switching via the stock MTK AIDL boot service
+  (`android.hardware.boot-service.mtk` + `libmtk_bsg.so`), which updates both
+  the misc bootloader control block and the UFS BootLU;
+  `OF_USE_AIDL_BOOT_CONTROL := 1`.
+- FBE: `TW_INCLUDE_CRYPTO` enabled (auto-enables FBE + metadata decrypt);
+  Mitee/KeyMint 4.0/Gatekeeper services wired up with `persist.fstab`.
+
 ### Known issues
-- USB ADB/MTP enumeration is not working in the current baseline.
-- Flashlight and haptic feedback are not wired up yet.
-- FBE / metadata `/data` decryption is disabled in the pre-crypto baseline.
-- Active-slot switching needs the MTK bootctrl HAL.
+- The fixes above are implemented in-tree but not yet verified on hardware.
 - Flashing, backup and restore have not been fully validated yet.
 
 See [README.md](README.md#status) for the current status matrix.

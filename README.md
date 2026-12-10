@@ -11,8 +11,9 @@ on the Redmi Note 14 4G. It targets an Android 14 base (`fox_14.1`) and the
 stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 
 > **Status: beta / work in progress.** The recovery boots on slot B and touch
-> works. USB, flashlight, haptics, FBE decryption and slot switching are still
-> being finished. See [Status](#status).
+> works. USB (configfs), flashlight, haptics, FBE decryption and slot
+> switching are wired up in-tree but still need on-device verification. See
+> [Status](#status).
 
 ---
 
@@ -49,15 +50,18 @@ stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 | OrangeFox UI | ✅ | R12.1 interface renders and responds |
 | Reading A/B slot | ✅ | fstab `slotselect` |
 
-### Known issues
+### Known issues / pending on-device verification
+
+The fixes below are implemented in-tree; each still needs the on-device test
+listed in [docs/TESTING.md](docs/TESTING.md) before it can be called working.
 
 | Feature | State | Notes |
 |---|---|---|
-| ADB / MTP over USB | ❌ | Gadget does not enumerate in the current baseline. Configfs/property fix staged. |
-| Flashlight | ❌ | `flashlights.ko` not shipped/loaded yet; brightness-node bridge staged. |
-| Haptic feedback | ❌ | Needs the `/sys/class/leds/vibrator` trigger configured in recovery. |
-| FBE / metadata `/data` decryption | ❌ | Crypto intentionally disabled in the pre-crypto baseline. |
-| Active-slot switching | ❌ | Needs the MTK `bootctrl` HAL integration. |
+| ADB / MTP over USB | 🔧 implemented, unverified | Full module set now staged into the recovery fragment; configfs `init.recovery.usb.rc` (`musb-hdrc`) replaces the legacy OrangeFox USB init. |
+| Flashlight | 🔧 implemented, unverified | `flashlight.ko`/`flashlights.ko` added to the load list; `/tmp/flashlight` brightness bridge + `OF_FLASHLIGHT_ENABLE`. |
+| Haptic feedback | 🔧 implemented, unverified | `transient` trigger selected on `/sys/class/leds/vibrator` in `init.recovery.mt6789.rc`. |
+| FBE / metadata `/data` decryption | 🔧 implemented, unverified | `TW_INCLUDE_CRYPTO` on; stock Mitee/KeyMint 4.0/Gatekeeper AIDL services + `persist.fstab` shipped. |
+| Active-slot switching | 🔧 implemented, unverified | Stock MTK AIDL boot service (`android.hardware.boot-service.mtk`) updates the misc block and the UFS BootLU; `OF_USE_AIDL_BOOT_CONTROL=1`. |
 
 ### Not yet validated
 
@@ -79,18 +83,21 @@ official maintainer application. See [docs/TESTING.md](docs/TESTING.md).
 ├── AndroidProducts.mk             # lunch combos
 ├── BoardConfig.mk                 # board, kernel, partition and recovery flags
 ├── device.mk                      # packages, module/firmware copy rules
+├── fox_tanzanite.mk               # OrangeFox device variables
 ├── twrp_tanzanite.mk              # product definition
 ├── vendorsetup.sh                 # OrangeFox build variables
 ├── recovery.fstab                 # stock-derived fstab
 ├── recovery/root/                 # recovery ramdisk overlay
-│   ├── init.recovery.mt6789.rc    # MT6789 USB + platform init
-│   ├── lib/modules/               # touch/SCP/booster modules
-│   ├── system/etc/vintf/          # KeyMint / Gatekeeper manifests
-│   └── vendor/                    # Mitee, KeyMint, Gatekeeper, TEE blobs
+│   ├── init.recovery.mt6789.rc    # MT6789 platform init (persist, haptics, flashlight, boot service)
+│   ├── init.recovery.usb.rc       # configfs USB gadget (musb-hdrc)
+│   ├── init.mitee.rc              # TEE / KeyMint / Gatekeeper service wiring
+│   ├── system/etc/persist.fstab   # persist partition mount for the TEE
+│   ├── system/etc/vintf/          # KeyMint / Gatekeeper / boot manifests
+│   └── vendor/                    # Mitee, KeyMint, Gatekeeper, TEE and boot-control blobs
 └── prebuilt/
     ├── Image                      # stock GKI 6.12.30 kernel
     ├── dtb.img                    # stock DTB
-    ├── modules/                   # 211 stock kernel modules + load lists
+    ├── modules/                   # 208 stock kernel modules + load lists (staged into both ramdisks)
     └── firmware/                  # FT3519T touch firmware
 ```
 
@@ -210,9 +217,24 @@ dropped `rd01`. The board flags now preserve both fragments.
 ### Kernel
 
 The tree ships the stock 6.12.30 kernel (`prebuilt/Image`,
-`md5 a94c9b010950e2547dbaccf699613887`) and its 211 stock modules. A 6.18 GKI
+`md5 a94c9b010950e2547dbaccf699613887`) and its 208 stock modules. A 6.18 GKI
 kernel was evaluated but cannot resolve 44 symbols against the stock modules,
 so it is not shipped.
+
+### Why recovery needs the full module set in its own fragment
+
+When booting recovery, the MTK bootloader selects the type-2 `recovery`
+fragment (`rd01`) only — the platform ramdisk (`rd00`) is not merged in the way
+normal Android first-stage init sees it, and recovery never mounts
+`vendor_dlkm`. Stock recovery's `rd01` therefore carries no modules and relies
+on `vendor_dlkm`. Our recovery does not mount `vendor_dlkm`, so `device.mk`
+stages the full `prebuilt/modules/` set (plus touch firmware) into the
+recovery fragment as well. Earlier builds shipped only the 7-module touch
+stack there, which is why USB/UFS/flashlight/haptics never loaded even though
+`modules.load.recovery` listed 200 modules. Estimated compressed sizes:
+`rd01` ≈ 49 MB, `rd00` ≈ 13 MB, DTB 0.2 MB — inside the 64 MiB
+`vendor_boot` limit, but with only a few MB of headroom, so do not grow the
+module set without re-checking.
 
 ---
 
