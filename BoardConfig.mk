@@ -133,7 +133,8 @@ TW_USE_FSCRYPT_POLICY := 2
 # - libcap.so: DT_NEEDED by logd.
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/libcap.so
+    $(TARGET_OUT_SHARED_LIBRARIES)/libcap.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libtanzanite_binder_shim.so
 
 # Logging tools in the ramdisk so recovery logs can actually be captured
 # (logd/logcat were missing entirely - maintainer test logs need them).

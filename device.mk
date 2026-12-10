@@ -7,6 +7,9 @@
 
 LOCAL_PATH := device/xiaomi/tanzanite
 
+# Soong modules in this tree (shim/ - see shim/Android.bp).
+PRODUCT_SOONG_NAMESPACES += $(LOCAL_PATH)
+
 # Boot control: no source-built boot HAL is linked here. Recovery gets the
 # stock MTK AIDL boot service (android.hardware.boot-service.mtk +
 # libmtk_bsg.so) from recovery/root/vendor, which handles both the AOSP
