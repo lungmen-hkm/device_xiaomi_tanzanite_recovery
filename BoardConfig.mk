@@ -100,6 +100,11 @@ TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_USE_TOOLBOX := true
 TW_INCLUDE_REPACKTOOLS := true
 
+# Backlight: MTK panel reaches 4095 and boots at full blast (flashbang).
+# Default to ~10% at GUI start.
+TW_MAX_BRIGHTNESS := 4095
+TW_DEFAULT_BRIGHTNESS := 410
+
 # No GUI haptics on MT6789: the leds-mtk vibrator driver ignores the
 # duration written by OrangeFox's vibrate() (a 200ms request runs for
 # seconds), so every page load/touch buzzed at length. TW_NO_HAPTICS
