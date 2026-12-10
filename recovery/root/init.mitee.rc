@@ -9,6 +9,7 @@ service tee-supplicant /vendor/bin/tee-supplicant
     user root
     group root
     disabled
+    environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
     seclabel u:r:recovery:s0
 
 service keymint-mitee /vendor/bin/hw/android.hardware.security.keymint@4.0-service.mitee

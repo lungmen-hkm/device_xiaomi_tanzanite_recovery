@@ -3,8 +3,12 @@
 # The USB gadget is handled by init.recovery.usb.rc (configfs); this file only
 # wires the platform services, persist, haptics and the flashlight bridge.
 
-on init
-    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+# NOTE: no global LD_LIBRARY_PATH export here. A system-first export
+# (/system/lib64:/vendor/lib64) shadows the stock vendor libraries the MTK
+# services need and overrides their per-service environment under init,
+# which made them fail to link (verbose_abort). Each stock service instead
+# declares its own vendor-first LD_LIBRARY_PATH (see init.mitee.rc and the
+# vendor.boot-default service below).
 
 on fs
     install_keyring
