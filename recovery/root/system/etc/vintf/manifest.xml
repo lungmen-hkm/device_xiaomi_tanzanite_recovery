@@ -1,0 +1,12 @@
+<manifest version="8.0" type="framework">
+    <!--
+      Main framework HAL manifest for recovery.
+
+      libvintf only merges fragment manifests from manifest/ next to this
+      file when a main manifest exists, and servicemanager rejects AIDL
+      registration for undeclared instances (keystore2 aborts in its
+      binder thread without this). Type must be "framework" to match the
+      framework fragments OrangeFox ships here (e.g. keystore2-service);
+      device instances are declared in /vendor/manifest.xml instead.
+    -->
+</manifest>
