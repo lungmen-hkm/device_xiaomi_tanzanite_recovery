@@ -10,10 +10,11 @@ Device tree for building **[OrangeFox Recovery](https://orangefox.download/)**
 on the Redmi Note 14 4G. It targets an Android 14 base (`fox_14.1`) and the
 stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 
-> **Status: beta / work in progress.** The recovery boots on slot B and touch
-> works. USB (configfs), flashlight, haptics, FBE decryption and slot
-> switching are wired up in-tree but still need on-device verification. See
-> [Status](#status).
+> **Status: beta / work in progress.** The recovery boots on slot B from the
+> experiment build: touch, USB ADB/MTP, flashlight, sideload and the MTK
+> AIDL boot service (slot read path) are verified on hardware. FBE
+> decryption is staged but intentionally off (slot B is recovery-only;
+> `/data` belongs to slot A). See [Status](#status).
 
 ---
 
@@ -52,16 +53,15 @@ stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 
 ### Known issues / pending on-device verification
 
-The fixes below are implemented in-tree; each still needs the on-device test
-listed in [docs/TESTING.md](docs/TESTING.md) before it can be called working.
-
 | Feature | State | Notes |
 |---|---|---|
-| ADB / MTP over USB | 🔧 implemented, unverified | Full module set now staged into the recovery fragment; configfs `init.recovery.usb.rc` (`musb-hdrc`) replaces the legacy OrangeFox USB init. |
-| Flashlight | 🔧 implemented, unverified | `flashlight.ko`/`flashlights.ko` added to the load list; `/tmp/flashlight` brightness bridge + `OF_FLASHLIGHT_ENABLE`. |
-| Haptic feedback | 🔧 implemented, unverified | `transient` trigger selected on `/sys/class/leds/vibrator` in `init.recovery.mt6789.rc`. |
-| FBE / metadata `/data` decryption | 🔧 implemented, unverified | `TW_INCLUDE_CRYPTO` on; stock Mitee/KeyMint 4.0/Gatekeeper AIDL services + `persist.fstab` shipped. |
-| Active-slot switching | 🔧 implemented, unverified | Stock MTK AIDL boot service (`android.hardware.boot-service.mtk`) updates the misc block and the UFS BootLU; `OF_USE_AIDL_BOOT_CONTROL=1`. |
+| ADB / MTP over USB | ✅ tested | Configfs gadget (`musb-hdrc`); ADB shell and MTP both enumerate. |
+| Flashlight | ✅ tested | `flashlight.ko`/`flashlights.ko` load; `/tmp/flashlight` brightness bridge works. |
+| Haptic feedback | ⛔ disabled by design | `TW_NO_HAPTICS`: the leds-mtk driver ignores the duration OrangeFox writes (measured), so GUI haptics buzz for seconds. Revisit only with a driver-level fix. |
+| FBE / metadata `/data` decryption | ⏸ staged, off | Crypto is off in experiment builds: slot B is recovery-only and `/data` belongs to slot A. Stock Mitee/KeyMint 4.0/Gatekeeper services + `persist.fstab` are shipped and VINTF-declared; re-enable with `TW_INCLUDE_CRYPTO` once decrypt testing is sanctioned. |
+| Active-slot switching | ✅ tested (read path) | Stock MTK AIDL boot service runs under init; `bootctl get-active-boot-slot`/`get-suffix` answer correctly. GUI path uses the same BootControlClient. |
+| USB OTG sticks | 🔧 software ready | `OF_ENABLE_USB_STORAGE=1`, musb host + role-switch verified (forced host sources VBUS). One tested stick+adapter combo never enumerated — adapter/CC dependent; internal microSD mounts fine. |
+| Internal storage (`/data`) | ⏸ by design | `/data` is slot-independent and holds slot A's encrypted Android. It cannot mount until FBE decryption is enabled (see above) — expected, not a bug. Never format it from the experiment slot. |
 
 ### Not yet validated
 
