@@ -4,14 +4,13 @@
 # wires the platform services, persist, haptics and the flashlight bridge.
 
 # NOTE on LD_LIBRARY_PATH: OrangeFox's init.rc exports a system-first
-# "/system/lib64:/vendor/lib64/hw" in `on init`, and on this init build that
-# global export overrides per-service `environment` settings. The stock
-# MTK services need vendor-first order (stock libc++/libbase in
-# /vendor/lib64 carry symbols the recovery-built copies lack), so re-export
-# vendor-first here: `on post-fs` queues after `on init`, and all services
-# we care about start at `on boot` or later. This also becomes the search
-# path for the recovery binary itself, which loads fine against the stock
-# utility libraries (same arrangement as stock recovery).
+# "/system/lib64:/vendor/lib64/hw" in `on init`, and that global export
+# wins over per-service `environment` settings on this init build. Making
+# the export vendor-first globally broke the GUI binary (it then loads
+# the stock utility libraries), so the stock MTK services instead run
+# through wrapper scripts that set the vendor-first path in their own
+# process before exec (see boot-service.sh). The GUI keeps the default
+# system-first path.
 
 on fs
     install_keyring
@@ -27,8 +26,6 @@ on fs
 import /init.mitee.rc
 
 on post-fs
-    export LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
-
     # Flashlight bridge. OrangeFox writes brightness/max_brightness files; the
     # MT6789 driver exposes a single 0/1 mt6789_flash node instead.
     mkdir /tmp/flashlight 0777
@@ -45,7 +42,7 @@ on post-fs
 # instantiation it needs, stock libc++ for the newer stdlib symbols the stock
 # libs reference). The recovery-built copies in /system/lib64 lack those
 # symbols and were shadowing the vendor ones.
-service vendor.boot-default /vendor/bin/hw/android.hardware.boot-service.mtk
+service vendor.boot-default /system/bin/sh /system/etc/boot-service.sh
     class early_hal
     user root
     group root system
