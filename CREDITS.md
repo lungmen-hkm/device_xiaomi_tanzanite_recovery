@@ -23,7 +23,7 @@ projects.
 
 ## Tools
 
-- **OpenCode** and **DeepSeek V4.1 Flash** — AI-assisted development, code
+- **OpenCode** — AI-assisted development, code
   review, reverse engineering of the stock images, and documentation.
 - **Android SDK platform-tools**, **mkbootimg/unpack_bootimg**, `lz4`, `cpio`,
   and the usual GNU/Linux toolchain.
