@@ -1,0 +1,17 @@
+# logd for recovery (adapted from bootable/recovery's init.recovery.logd.rc).
+# OrangeFox's init.rc imports /init.recovery.logd.rc at line 1; without this
+# file logd never starts and all service log output is lost.
+
+on init
+    start logd
+
+service logd /system/bin/logd
+    class core
+    socket logdr seqpacket 0666 root root
+    socket logdw dgram+passcred 0222 root root
+    file /proc/kmsg r
+    file /dev/kmsg w
+    user root
+    group root
+    capabilities SYSLOG AUDIT_CONTROL SETGID SETUID
+    seclabel u:r:logd:s0

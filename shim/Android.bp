@@ -1,0 +1,19 @@
+//
+// Copyright (C) 2026 The Android Open Source Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The stock MTK KeyMint stack (rkp-V3-ndk) references
+// AIBinder_Class_setTransactionCodeToFunctionNameMap, added to
+// libbinder_ndk after fox_14.1. That API only registers
+// transaction-code-to-name mappings used for binder debug tracing, so a
+// no-op implementation is semantically safe (verified: it is the only
+// binder_ndk symbol missing across the KeyMint/Gatekeeper closure).
+// LD_PRELOADed into the KeyMint/Gatekeeper wrapper scripts.
+
+cc_library_shared {
+    name: "libtanzanite_binder_shim",
+    srcs: ["binder_shim.cpp"],
+    recovery_available: true,
+}

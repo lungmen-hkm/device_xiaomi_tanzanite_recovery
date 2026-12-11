@@ -1,0 +1,44 @@
+<manifest version="8.0" type="device">
+    <!--
+      Main device HAL manifest for recovery.
+
+      Instances are declared inline here (rather than in fragments under
+      etc/vintf/manifest/) because libvintf@8.0 in this tree does not
+      surface the fragment-declared AIDL instances to servicemanager's
+      declaration check, and addService then fails with STATUS_NAME_NOT_FOUND
+      ("Could not find ... in the VINTF manifest"). Declaring them in the
+      main manifest works for both the regular and recovery servicemanager
+      variants. Fragment copies under /system/etc/vintf/manifest/ are kept
+      for the recovery-variant servicemanager, which reads that directory.
+    -->
+    <hal format="aidl">
+        <name>android.hardware.boot</name>
+        <version>1</version>
+        <fqname>IBootControl/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.gatekeeper</name>
+        <version>1</version>
+        <fqname>IGatekeeper/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.keymint</name>
+        <version>4</version>
+        <fqname>IKeyMintDevice/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.keymint</name>
+        <version>3</version>
+        <fqname>IRemotelyProvisionedComponent/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.secureclock</name>
+        <version>1</version>
+        <fqname>ISecureClock/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.security.sharedsecret</name>
+        <version>1</version>
+        <fqname>ISharedSecret/default</fqname>
+    </hal>
+</manifest>

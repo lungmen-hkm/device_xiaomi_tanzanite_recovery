@@ -1,0 +1,122 @@
+# MT6789 platform init for recovery.
+#
+# The USB gadget is handled by init.recovery.usb.rc (configfs); this file only
+# wires the platform services, persist, haptics and the flashlight bridge.
+
+# NOTE on LD_LIBRARY_PATH: OrangeFox's init.rc exports a system-first
+# "/system/lib64:/vendor/lib64/hw" in `on init`, and that global export
+# wins over per-service `environment` settings on this init build. Making
+# the export vendor-first globally broke the GUI binary (it then loads
+# the stock utility libraries), so the stock MTK services instead run
+# through wrapper scripts that set the vendor-first path in their own
+# process before exec (see boot-service.sh). The GUI keeps the default
+# system-first path.
+
+on fs
+    install_keyring
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0771 root system
+    mkdir /persist 0755 system system
+    # Direct mount, rw, as in stock: the MITEE TA reads its secure-deletion
+    # secret and REE-FS store (SecureDeletionSecrets in
+    # /mnt/vendor/persist/data) via tee-supplicant, so persist must be
+    # mounted before the TEE stack starts. No fsck/format from recovery.
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist wait noatime nosuid nodev noauto_da_alloc,commit=1,nodelalloc
+    restorecon_recursive /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/data 0755 system system
+    mkdir /mnt/vendor/persist/fdsd 0755 system system
+    mount none /mnt/vendor/persist /persist bind
+    setprop vendor.teefs_state ready
+
+# Parse the TEE/KeyMint service definitions after the persist mount above, so
+# their on fs actions run with /mnt/vendor/persist available.
+import /init.mitee.rc
+
+on post-fs
+    # Flashlight bridge. OrangeFox writes brightness/max_brightness files; the
+    # MT6789 driver exposes a single 0/1 mt6789_flash node instead.
+    mkdir /tmp/flashlight 0777
+    write /tmp/flashlight/max_brightness 1
+    symlink /sys/devices/platform/flashlights_mt6789/mt6789_flash /tmp/flashlight/brightness
+
+# Stock MTK AIDL boot service. Unlike the AOSP HIDL implementation, its
+# setActiveBootSlot also switches the UFS BootLU (via /dev/ufs-bsg0 and
+# libmtk_bsg.so), which is what actually selects the slot at boot on MT6789.
+# OrangeFox uses it when OF_USE_AIDL_BOOT_CONTROL=1 (see fox_tanzanite.mk).
+# The HIDL boot-hal-1-2 / health-hal-2-1 services are intentionally NOT
+# started in `on boot` below (both are `disabled` in their service
+# definitions): the HIDL boot passthrough impl is not shipped in this
+# ramdisk, so boot-hal-1-2 exits immediately and init restarts it every
+# 5s, and health@2.1 is not declared in the VINTF device manifest, so
+# health-hal-2-1 SIGABRTs on registration and likewise restart-loops
+# (verified in the 2026-12-11 recovery logcat). Charging and battery
+# state in recovery are served by the separate charger service.
+# LD_LIBRARY_PATH puts /vendor/lib64 first: the stock service works against
+# the stock system libraries in vendor/lib64 (libbase with the base::Join
+# instantiation it needs, stock libc++ for the newer stdlib symbols the stock
+# libs reference). The recovery-built copies in /system/lib64 lack those
+# symbols and were shadowing the vendor ones.
+service vendor.boot-default /system/bin/sh /system/etc/boot-service.sh
+    class early_hal
+    user root
+    group root system
+    disabled
+    environment LD_LIBRARY_PATH /vendor/lib64:/system/lib64:/vendor/lib64/hw
+    seclabel u:r:recovery:s0
+
+on boot
+    exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
+    start vendor.boot-default
+
+# --- A17 crypto overlay (adapted from gbrsaski20/twrp_tanzanite a17/init.append.rc) ---
+# Adaptations for this tree's AIDL MITEE stack (init.mitee.rc): HAL service
+# names are vendor.keymint-mitee / vendor.gatekeeper_mitee, and the retry
+# trigger is crypto.ready=1 (after tanzanite_prepdecrypt sets patchlevels)
+# instead of servicemanager.ready, preserving init.mitee.rc ordering.
+# Deliberately NOT taken from that fragment: its `start keymint-mitee` /
+# `start gatekeeper-1-0` triggers (those service names do not exist here;
+# gatekeeper here is correctly started as vendor.gatekeeper_mitee via
+# tanzanite_delayed_gatekeeper) and its hwservicemanager.ready trigger.
+
+# OrangeFox can skip FBE decryption entirely when of_skip_fbe_decryption
+# is true (bootable/recovery partition.cpp). Force it off at boot so a
+# stale persisted value cannot silently skip the decrypt attempt.
+on fs
+    setprop of_skip_fbe_decryption 0
+
+# Retry safety net: re-start tee-supplicant/KeyMint/Gatekeeper with
+# limited retries if a first start raced TEE readiness (see
+# crypto-hal-start.sh). Writes /tmp/crypto-hal.log.
+service crypto-hal-start /system/bin/sh /system/bin/crypto-hal-start.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:crypto.ready=1
+    start crypto-hal-start
+
+# Diagnostics after a decrypt attempt: writes /tmp/crypto-diag.log
+# (adb pull /tmp/crypto-diag.log).
+service crypto-diag /system/bin/sh /system/bin/crypto-diag.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:twrp.decrypt.done=true
+    start crypto-diag
+
+# Preserve kernel log from a failed boot (e.g. custom kernel) in
+# /tmp/pstore.log for the next healthy recovery boot.
+service pstore-dump /system/bin/sh /system/bin/pstore-dump.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+on boot
+    start pstore-dump

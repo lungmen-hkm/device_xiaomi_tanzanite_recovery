@@ -1,0 +1,17 @@
+# Normalise text files to LF
+* text=auto eol=lf
+
+# Shell scripts must stay LF
+*.sh text eol=lf
+vendorsetup.sh text eol=lf
+
+# Binary blobs: never attempt text diffs/merges
+*.ko binary
+*.so binary
+*.bin binary
+*.img binary
+*.dtb binary
+*.ta binary
+*.gz binary
+*.lz4 binary
+prebuilt/Image binary

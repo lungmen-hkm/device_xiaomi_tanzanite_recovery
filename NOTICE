@@ -1,0 +1,46 @@
+tanzanite device tree for OrangeFox Recovery
+============================================
+
+Copyright (C) 2026 The OrangeFox Recovery Project
+Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+Copyright (C) 2026 lungmenhkm and contributors
+
+The build configuration, init scripts and documentation in this repository
+are licensed under the Apache License, Version 2.0 (see LICENSE), except where
+a file carries a different SPDX identifier.
+
+OrangeFox Recovery itself (the source tree under bootable/recovery and
+vendor/recovery) is licensed under the GNU General Public License, version 3
+or later. See https://gitlab.com/OrangeFox for the corresponding sources.
+
+Binary components
+-----------------
+The following files are proprietary, redistributed only so that the recovery
+can be built reproducibly. They are NOT covered by the Apache License:
+
+  prebuilt/Image                 - stock MediaTek/Xiaomi GKI 6.12.30 kernel
+  prebuilt/dtb.img               - stock MediaTek device tree blob
+  prebuilt/modules/*.ko          - stock MediaTek/Xiaomi kernel modules
+  prebuilt/firmware/*.bin        - FocalTech FT3519T touch firmware
+  recovery/root/vendor/**        - MediaTek Mitee / KeyMint / Gatekeeper
+                                   userspace and TA blobs, plus the stock
+                                   AIDL boot control service
+                                   (android.hardware.boot-service.mtk),
+                                   libmtk_bsg.so, stock libc++.so and
+                                   Xiaomi libmisight.so
+  recovery/root/system/bin/keystore2
+                                 - stock Android 16 keystore2 binary
+                                   (extracted from the device's stock
+                                   system image), replacing the fox_14.1
+                                   build because only the stock version
+                                   understands KeyMint HAL v4 blobs.
+
+Those binaries remain the property of their respective owners (MediaTek,
+Xiaomi, FocalTech and others). They are included for interoperability with
+the device the tree targets and are not relicensed here.
+
+Trademarks
+----------
+"Redmi", "Xiaomi", "MediaTek", "OrangeFox" and "TWRP" are trademarks of their
+respective owners. This project is not affiliated with or endorsed by any of
+them.

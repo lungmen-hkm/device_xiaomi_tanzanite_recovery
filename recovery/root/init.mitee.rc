@@ -1,0 +1,90 @@
+# Mitee TEE / KeyMint / Gatekeeper services for recovery.
+#
+# These are the stock AIDL 4.0 KeyMint and AIDL Gatekeeper services built into
+# the vendor image. They are copied into recovery/root and started here so that
+# FBE metadata decryption can talk to the TEE.
+#
+# Start ordering (proven on degas/duchamp, same MITEE stack):
+#   1. on fs (init.recovery.mt6789.rc): persist mounted rw,
+#      vendor.teefs_state=ready.
+#   2. on fs (below): TEE device nodes fixed up.
+#   3. tanzanite_prepdecrypt: sets KeyMint OS version/patchlevels from the
+#      installed ROM's build.props, then crypto.ready=1 (fail-closed).
+#   4. crypto.ready=1 && teefs_state=ready: tee-supplicant + KeyMint start.
+#   5. Gatekeeper starts 1s later (HAT signature race if simultaneous).
+
+service tee-supplicant /system/bin/sh /system/etc/tee-supplicant.sh
+    class core
+    user system
+    group system secure_element nfc
+    capabilities SYS_RAWIO
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.keymint-mitee /system/bin/sh /system/etc/keymint.sh
+    class early_hal
+    user system
+    group system drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.gatekeeper_mitee /system/bin/sh /system/etc/gatekeeper.sh
+    class hal
+    user system
+    group system
+    disabled
+    seclabel u:r:recovery:s0
+
+# Gatekeeper must come up after KeyMint (HAT signature race otherwise).
+service tanzanite_delayed_gatekeeper /system/bin/sh -c "sleep 1; start vendor.gatekeeper_mitee"
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service tanzanite_prepdecrypt /system/bin/sh /system/bin/tanzanite_prepdecrypt.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on fs
+    write /proc/bootprof "init tee-supplicant"
+    restorecon_recursive /mnt/vendor/persist
+    chmod 0660 /dev/tee0
+    chmod 0660 /dev/teepriv0
+    chown system system /dev/tee0
+    chown system system /dev/teepriv0
+    chmod 0660 /dev/rpmb0
+    chmod 0660 /dev/0:0:0:49476
+    chmod 0660 /dev/ufs-bsg0
+    chmod 0666 /dev/kmsg
+    chown system system /dev/rpmb0
+    chown system system /dev/0:0:0:49476
+    chown system system /dev/ufs-bsg0
+    setprop ro.hardware.gatekeeper mitee
+
+on property:ro.crypto.state=encrypted
+    start tanzanite_prepdecrypt
+
+on property:crypto.ready=1 && property:vendor.teefs_state=ready
+    start tee-supplicant
+    start vendor.keymint-mitee
+    start tanzanite_delayed_gatekeeper
+
+on property:ro.crypto.state=unsupported
+    stop vendor.keymint-mitee
+    stop vendor.gatekeeper_mitee
+    stop tee-supplicant
+
+on property:ro.crypto.state=unencrypted
+    stop vendor.keymint-mitee
+    stop vendor.gatekeeper_mitee
+    stop tee-supplicant
+
+on property:twrp.decrypt.done=true
+    stop vendor.keymint-mitee
+    stop vendor.gatekeeper_mitee
+    stop tee-supplicant
