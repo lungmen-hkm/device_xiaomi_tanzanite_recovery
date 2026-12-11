@@ -40,5 +40,5 @@ OF_DEFAULT_TIMEZONE := TAIST-8;TAIDT
 # indents 20 -> 30) so the clock/battery row clears the centered
 # punch-hole cutout row instead of hugging the top edge.
 OF_STATUS_H := 92
-OF_STATUS_INDENT_LEFT := 30
+OF_STATUS_INDENT_LEFT := 40
 OF_STATUS_INDENT_RIGHT := 30
