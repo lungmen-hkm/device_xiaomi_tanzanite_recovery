@@ -27,3 +27,18 @@ OF_FL_PATH1 := /tmp/flashlight
 # USB storage / OTG mounting. Without this, orangefox.mk sets
 # TW_NO_USB_STORAGE and the GUI never mounts USB sticks (/auto0, /auto1).
 OF_ENABLE_USB_STORAGE := 1
+
+# Default GUI timezone. The maintainer's Android (slot A) runs
+# Asia/Makassar (persistent_properties: persist.sys.timezone=
+# Asia/Makassar, UTC+8, no DST); OrangeFox's default CET showed the
+# recovery clock 7h behind Android. TAIST-8;TAIDT is the picker
+# (settings.xml utcp8) POSIX form for UTC+8 - same wall time.
+OF_DEFAULT_TIMEZONE := TAIST-8;TAIDT
+
+# Status bar margins: +10px top and sides over the OrangeFox defaults
+# (status_h 72 -> 92 moves status_info_y 8 -> 18 and cutout_w 0 -> 20;
+# indents 20 -> 30) so the clock/battery row clears the centered
+# punch-hole cutout row instead of hugging the top edge.
+OF_STATUS_H := 92
+OF_STATUS_INDENT_LEFT := 30
+OF_STATUS_INDENT_RIGHT := 30
