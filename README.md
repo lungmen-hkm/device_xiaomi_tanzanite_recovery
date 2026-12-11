@@ -14,7 +14,7 @@ stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 > experiment build: touch, USB ADB/MTP, flashlight, sideload and the MTK
 > AIDL boot service (slot read path) are verified on hardware. FBE
 > decryption is staged but intentionally off (slot B is recovery-only;
-> `/data` belongs to slot A). See [Status](#status).
+> `/data` belongs to slot A).
 
 ---
 
@@ -39,42 +39,6 @@ stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 
 ---
 
-## Status
-
-### Working
-
-| Feature | State | Notes |
-|---|---|---|
-| Boot into recovery | ✅ | Slot B, separate type-2 `recovery` vendor ramdisk fragment |
-| Display | ✅ | 1080 × 2400 AMOLED |
-| Touch | ✅ | FocalTech FT3519T, loaded from the vendor ramdisk |
-| OrangeFox UI | ✅ | R12.1 interface renders and responds |
-| Reading A/B slot | ✅ | fstab `slotselect` |
-
-### Known issues / pending on-device verification
-
-| Feature | State | Notes |
-|---|---|---|
-| ADB / MTP over USB | ✅ tested | Configfs gadget (`musb-hdrc`); ADB shell and MTP both enumerate. |
-| Flashlight | ✅ tested | `flashlight.ko`/`flashlights.ko` load; `/tmp/flashlight` brightness bridge works. |
-| Haptic feedback | ⛔ disabled by design | `TW_NO_HAPTICS`: the leds-mtk driver ignores the duration OrangeFox writes (measured), so GUI haptics buzz for seconds. Revisit only with a driver-level fix. |
-| FBE / metadata `/data` decryption | ⛔ KM4 TA refuses blob | Full degas-proven wiring is in place (persist mounted rw before the TEE stack, prepdecrypt sets ROM version/patchlevels, stock supplicant/KeyMint/keystore2 all running), yet the MITEE KM4 TA still refuses to unwrap the existing metadata blob (`INVALID_KEY_BLOB`, cmd 4) and the supplicant performs no storage reads during the attempt — consistent with a Verified-Boot RoT check inside the KM4 TA (degas KM3.0 accepts after the persist fix; KM4 does not). Backups of `/data` must be taken from the running OS (e.g. rooted), not from recovery. |
-| Active-slot switching | ✅ tested (read path) | Stock MTK AIDL boot service runs under init; `bootctl get-active-boot-slot`/`get-suffix` answer correctly. GUI path uses the same BootControlClient. |
-| USB OTG sticks | 🔧 software ready | `OF_ENABLE_USB_STORAGE=1`, musb host + role-switch verified (forced host sources VBUS). One tested stick+adapter combo never enumerated — adapter/CC dependent; internal microSD mounts fine. |
-| Internal storage (`/data`) | ⏸ by design | `/data` is slot-independent and holds slot A's encrypted Android. It cannot mount until FBE decryption is enabled (see above) — expected, not a bug. Never format it from the experiment slot. |
-
-### Not yet validated
-
-- Flashing ZIP and image files
-- Backup / restore (internal storage and OTG)
-- UFS edge cases under recovery
-- MTP and sideload
-
-The goal is to turn every row above into a tested, documented result before an
-official maintainer application. See [docs/TESTING.md](docs/TESTING.md).
-
----
-
 ## AI-assisted development
 
 This device tree was developed end-to-end with an AI coding agent, working from the stock
@@ -89,27 +53,6 @@ are part of that record.
 
 AI-generated changes are reviewed and tested like any other contribution. If
 you find a mistake, please open an issue or a merge request.
-
----
-
-## Contributing
-
-- Keep changes focused and explain the device evidence behind them.
-- Do not modify OrangeFox sources or the vendor tree for a device-specific fix;
-  keep device changes in this tree.
-- Test on hardware and attach `recovery.log` for behaviour changes.
-- Follow the [OrangeFox maintainer guidelines](https://wiki.orangefox.tech/dev/maintainers_guidelines).
-
----
-
-## Credits
-
-See [CREDITS.md](CREDITS.md). Special thanks to the OrangeFox team, TWRP,
-SebaUbuntu's device-tree generator, and the public `tanzanite` trees by
-[@puuuuh](https://github.com/puuuuh) and
-[@gbrsaski20](https://github.com/gbrsaski20).
-
----
 
 ## License
 
