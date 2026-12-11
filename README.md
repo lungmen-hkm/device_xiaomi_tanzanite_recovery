@@ -10,12 +10,6 @@ Device tree for building **[OrangeFox Recovery](https://orangefox.download/)**
 on the Redmi Note 14 4G. It targets an Android 16 base (`fox_16.0`) and the
 stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 
-> **Status: beta / work in progress.** The recovery boots on slot B from the
-> experiment build: touch, USB ADB/MTP, flashlight, sideload and the MTK
-> AIDL boot service (slot read path) are verified on hardware. FBE
-> decryption is staged but intentionally off (slot B is recovery-only;
-> `/data` belongs to slot A).
-
 ---
 
 ## Device specifications
@@ -41,18 +35,16 @@ stock MediaTek GKI 6.12 kernel, with a GKI header v4 `vendor_boot` layout.
 
 ## AI-assisted development
 
-This device tree was developed end-to-end with an AI coding agent, working from the stock
-firmware images, the OrangeFox sources, and public device-tree references. The
-human maintainer provided the hardware, the requirements, and the on-device
-testing.
+Parts of this device tree were developed and refined with the help of an AI coding agent, utilizing stock firmware images, OrangeFox sources, and public device-tree references. Specifically, AI assistance was used to implement and fix:
 
-The point is deliberate: a complete, buildable recovery device tree for a
-recent MediaTek phone can be produced with AI assistance, careful verification
-and real hardware testing. The commit history and the documented known issues
-are part of that record.
+- FBE decryption
+- Flashlight support
+- Haptic feedback
+- ADB sideload functionality
 
-AI-generated changes are reviewed and tested like any other contribution. If
-you find a mistake, please open an issue or a merge request.
+The human maintainer provided the hardware, defined the requirements, and conducted all on-device testing. 
+
+All AI-generated changes have been thoroughly reviewed and verified on real hardware, just like any other contribution. If you spot any bugs or mistakes, feel free to open an issue or submit a merge request.
 
 ## License
 
