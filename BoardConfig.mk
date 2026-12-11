@@ -108,11 +108,20 @@ TW_INCLUDE_REPACKTOOLS := true
 TW_MAX_BRIGHTNESS := 4095
 TW_DEFAULT_BRIGHTNESS := 410
 
-# No GUI haptics on MT6789: the leds-mtk vibrator driver ignores the
-# duration written by OrangeFox's vibrate() (a 200ms request runs for
-# seconds), so every page load/touch buzzed at length. TW_NO_HAPTICS
-# compiles the vibrate() calls out entirely.
-TW_NO_HAPTICS := true
+# GUI haptics on MT6789: regulator-vibrator exposes LED-class
+# brightness only (no activate/duration attrs, no timed_output), so
+# minuitwrp vibrate() pulses brightness with a userspace timer for the
+# requested duration (see minuitwrp/events.cpp). Verified on device
+# (max_brightness=255, manual 300ms pulse) 2026-12-11.
+TW_NO_HAPTICS := false
+
+# Battery: GUI monitor reads sysfs directly (legacy path). The
+# health@2.1 HAL is intentionally not started in recovery (not declared
+# in the VINTF device manifest; it SIGABRTs on registration), so the
+# HAL-based GetBatteryInfo path has no provider. The stock 6.12
+# kernel's battery/capacity agrees with bms/capacity and rtc_ui_soc
+# on device (79 = 79 = 79), so no battfixd OCV daemon is needed.
+TW_USE_LEGACY_BATTERY_SERVICES := true
 
 # TWRP crypto / FBE support.
 # TW_INCLUDE_CRYPTO enables the TWRP crypto framework (fscrypt/vold) and

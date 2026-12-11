@@ -20,6 +20,20 @@
 # Persist must already be mounted (init.recovery.mt6789.rc on fs sets
 # vendor.teefs_state=ready) so the TA can read its secure-deletion
 # secret and REE-FS store from /mnt/vendor/persist/data.
+#
+# Root of Trust: stock libkeymint.so also reads ro.boot.vbmeta.digest
+# and ro.boot.vbmeta.device_state to build the RoT it passes to the TA
+# (strings in libkeymint.so). Recovery init does not set either prop
+# (absent in the recovery prop dump), and slot B's vbmeta was rewritten
+# by fastboot --disable-verity, so the TA saw an empty/wrong digest
+# versus the stock slot A value the metadata blob was created under
+# (INVALID_KEY_BLOB even with every other check passing; the degas
+# MiTEE research reached the same -33 from a missing-TA-storage cause,
+# which does not apply here - supplicant runs and opens dirf.db).
+# Feed the stock Android values captured on OS3.0.305.0.WOGMIXM slot A
+# (`adb shell getprop ro.boot.vbmeta.digest` /
+#  `.device_state` in Android; recapture after a firmware update that
+# changes vbmeta).
 
 LOG=/tmp/recovery.log
 log() { echo "I:tanzanite_prepdecrypt: $*" >> "$LOG"; }
@@ -89,6 +103,10 @@ set_prop() {
 set_prop ro.build.version.release "$REL"
 set_prop ro.build.version.security_patch "$SPL"
 set_prop ro.vendor.build.security_patch "$VSPL"
+
+# RoT binding (see header): stock slot A values for OS3.0.305.0.WOGMIXM.
+set_prop ro.boot.vbmeta.digest aa7fc90e36ac35713b5e3ca124d13129c1f190ac6bb1349a7ad36fa9b6f9cc03
+set_prop ro.boot.vbmeta.device_state unlocked
 
 setprop crypto.ready 1
 log "crypto.ready=1"
